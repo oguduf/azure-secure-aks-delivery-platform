@@ -3,4 +3,9 @@ resource_group_name = "<state-resource-group>"
 location = "eastus"
 storage_account_name = "<globally-unique-storage-name>"
 state_principal_id = "<pipeline-principal-object-id>"
-public_network_access_enabled = true
+storage_cmk_key_id = "<existing-key-vault-key-id>"
+storage_cmk_identity_id = "<existing-user-assigned-identity-resource-id>"
+
+state_vnet_id = "<existing-vnet-resource-id>"
+state_private_endpoint_subnet_id = "<existing-private-endpoint-subnet-id>"
+diagnostics_workspace_id = "<existing-log-analytics-workspace-id>"

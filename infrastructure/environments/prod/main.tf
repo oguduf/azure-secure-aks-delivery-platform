@@ -18,28 +18,28 @@ module "networking" {
   private_cidr        = var.private_cidr
   tags                = local.tags
 }
-module "nsg" {
-  source              = "../../modules/network-security"
-  name                = "nsg-${local.prefix}"
-  resource_group_name = module.resource_group.name
-  location            = var.location
-  subnet_id           = module.networking.node_subnet_id
-  tags                = local.tags
-}
 module "storage" {
-  source              = "../../modules/storage"
-  name                = var.storage_name
-  resource_group_name = module.resource_group.name
-  location            = var.location
-  tags                = local.tags
+  source                     = "../../modules/storage"
+  private_endpoint_name      = "pe-blob-${local.prefix}"
+  private_endpoint_subnet_id = module.networking.private_subnet_id
+  private_dns_zone_id        = module.dns["blob"].id
+  storage_cmk_key_id         = var.storage_cmk_key_id
+  storage_cmk_identity_id    = var.storage_cmk_identity_id
+  name                       = var.storage_name
+  resource_group_name        = module.resource_group.name
+  location                   = var.location
+  tags                       = local.tags
 }
 module "vault" {
-  source              = "../../modules/key-vault"
-  name                = var.vault_name
-  resource_group_name = module.resource_group.name
-  location            = var.location
-  tenant_id           = var.tenant_id
-  tags                = local.tags
+  source                     = "../../modules/key-vault"
+  private_endpoint_name      = "pe-vault-${local.prefix}"
+  private_endpoint_subnet_id = module.networking.private_subnet_id
+  private_dns_zone_id        = module.dns["vault"].id
+  name                       = var.vault_name
+  resource_group_name        = module.resource_group.name
+  location                   = var.location
+  tenant_id                  = var.tenant_id
+  tags                       = local.tags
 }
 module "dns" {
   for_each            = { blob = "privatelink.blob.core.windows.net", vault = "privatelink.vaultcore.azure.net" }
@@ -49,20 +49,9 @@ module "dns" {
   vnet_id             = module.networking.id
   tags                = local.tags
 }
-module "endpoint" {
-  for_each            = { blob = { id = module.storage.id, subresource = "blob" }, vault = { id = module.vault.id, subresource = "vault" } }
-  source              = "../../modules/private-endpoint"
-  name                = "pe-${each.key}-${local.prefix}"
-  location            = var.location
-  resource_group_name = module.resource_group.name
-  subnet_id           = module.networking.private_subnet_id
-  target_id           = each.value.id
-  subresource         = each.value.subresource
-  zone_id             = module.dns[each.key].id
-  tags                = local.tags
-}
 module "acr" {
   source              = "../../modules/acr"
+  replica_location    = var.acr_replica_location
   name                = var.acr_name
   location            = var.location
   resource_group_name = module.resource_group.name
@@ -107,25 +96,26 @@ resource "azurerm_role_assignment" "aks_subnet" {
   principal_id         = module.identity.principal_id
 }
 module "aks" {
-  source              = "../../modules/aks"
-  identity_id         = module.identity.id
-  depends_on          = [azurerm_role_assignment.aks_subnet]
-  name                = "aks-${local.prefix}"
-  location            = var.location
-  resource_group_name = module.resource_group.name
-  tenant_id           = var.tenant_id
-  sku_tier            = var.aks_sku_tier
-  vm_size             = var.node_vm_size
-  subnet_id           = module.networking.node_subnet_id
-  min_count           = var.node_min_count
-  max_count           = var.node_max_count
-  zones               = var.zones
-  service_cidr        = var.service_cidr
-  dns_service_ip      = var.dns_service_ip
-  pod_cidr            = var.pod_cidr
-  workspace_id        = module.monitoring.id
-  acr_id              = module.acr.id
-  tags                = local.tags
+  source                 = "../../modules/aks"
+  identity_id            = module.identity.id
+  disk_encryption_set_id = var.disk_encryption_set_id
+  depends_on             = [azurerm_role_assignment.aks_subnet]
+  name                   = "aks-${local.prefix}"
+  location               = var.location
+  resource_group_name    = module.resource_group.name
+  tenant_id              = var.tenant_id
+  sku_tier               = var.aks_sku_tier
+  vm_size                = var.node_vm_size
+  subnet_id              = module.networking.node_subnet_id
+  min_count              = var.node_min_count
+  max_count              = var.node_max_count
+  zones                  = var.zones
+  service_cidr           = var.service_cidr
+  dns_service_ip         = var.dns_service_ip
+  pod_cidr               = var.pod_cidr
+  workspace_id           = module.monitoring.id
+  acr_id                 = module.acr.id
+  tags                   = local.tags
 }
 resource "azurerm_monitor_diagnostic_setting" "vault" {
   name                       = "audit-to-log-analytics"
@@ -133,4 +123,15 @@ resource "azurerm_monitor_diagnostic_setting" "vault" {
   log_analytics_workspace_id = module.monitoring.id
   enabled_log { category = "AuditEvent" }
   enabled_metric { category = "AllMetrics" }
+}
+
+resource "azurerm_monitor_diagnostic_setting" "workload_storage" {
+  for_each                   = toset(["blobServices", "queueServices"])
+  name                       = "storage-${each.key}-diagnostics"
+  target_resource_id         = "${module.storage.id}/${each.key}/default"
+  log_analytics_workspace_id = module.monitoring.id
+  enabled_log { category = "StorageRead" }
+  enabled_log { category = "StorageWrite" }
+  enabled_log { category = "StorageDelete" }
+  enabled_metric { category = "Transaction" }
 }

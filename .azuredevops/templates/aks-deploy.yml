@@ -7,6 +7,10 @@ parameters:
   - {name: serviceConnection, type: string}
 steps:
   - task: AzureCLI@2
+    env:
+      SIGNER_IDENTITY: '$(approvedSignerIdentity)'
+      SIGNER_ISSUER: '$(approvedSignerIssuer)'
+      REGISTRY_HOST: '${{ parameters.registry }}'
     inputs:
       azureSubscription: '${{ parameters.serviceConnection }}'
       scriptType: bash
@@ -15,6 +19,10 @@ steps:
         set -euo pipefail
         digest='${{ parameters.imageDigest }}'
         [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo 'A sha256 digest is required'; exit 1; }
+        [[ -n "$SIGNER_IDENTITY" && "$SIGNER_IDENTITY" != \$* && "$SIGNER_ISSUER" == https://* ]] || { echo 'Approved signer identity and HTTPS issuer are required'; exit 1; }
+        [[ "$REGISTRY_HOST" =~ ^[a-z0-9]+[.]azurecr[.]io$ ]] || { echo 'An Azure Container Registry login server is required'; exit 1; }
+        az acr login --name "${REGISTRY_HOST%%.*}"
+        cosign verify --certificate-identity "$SIGNER_IDENTITY" --certificate-oidc-issuer "$SIGNER_ISSUER" "$REGISTRY_HOST/sample-app@$digest" > /dev/null
         az aks get-credentials --resource-group '${{ parameters.resourceGroup }}' --name '${{ parameters.cluster }}' --file "$AGENT_TEMPDIRECTORY/kubeconfig" --overwrite-existing
         export KUBECONFIG="$AGENT_TEMPDIRECTORY/kubeconfig"
         kubelogin convert-kubeconfig -l azurecli

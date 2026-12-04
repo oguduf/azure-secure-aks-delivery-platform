@@ -9,11 +9,15 @@ resource "azurerm_kubernetes_cluster" "this" {
   workload_identity_enabled = true
   sku_tier                  = var.sku_tier
   azure_policy_enabled      = true
+  disk_encryption_set_id    = var.disk_encryption_set_id
   automatic_upgrade_channel = "stable"
   tags                      = var.tags
   default_node_pool {
     name                         = "system"
     max_pods                     = 50
+    host_encryption_enabled      = true
+    os_disk_type                 = "Ephemeral"
+    os_disk_size_gb              = 30
     vm_size                      = var.vm_size
     vnet_subnet_id               = var.subnet_id
     auto_scaling_enabled         = true
@@ -39,19 +43,21 @@ resource "azurerm_kubernetes_cluster" "this" {
     dns_service_ip      = var.dns_service_ip
     pod_cidr            = var.pod_cidr
   }
+  key_vault_secrets_provider { secret_rotation_enabled = true }
   oms_agent { log_analytics_workspace_id = var.workspace_id }
 }
 resource "azurerm_kubernetes_cluster_node_pool" "workload" {
-  name                  = "workload"
-  max_pods              = 50
-  kubernetes_cluster_id = azurerm_kubernetes_cluster.this.id
-  vm_size               = var.vm_size
-  vnet_subnet_id        = var.subnet_id
-  auto_scaling_enabled  = true
-  min_count             = var.min_count
-  max_count             = var.max_count
-  zones                 = var.zones
-  tags                  = var.tags
+  name                    = "workload"
+  max_pods                = 50
+  host_encryption_enabled = true
+  kubernetes_cluster_id   = azurerm_kubernetes_cluster.this.id
+  vm_size                 = var.vm_size
+  vnet_subnet_id          = var.subnet_id
+  auto_scaling_enabled    = true
+  min_count               = var.min_count
+  max_count               = var.max_count
+  zones                   = var.zones
+  tags                    = var.tags
 }
 resource "azurerm_role_assignment" "acr_pull" {
   scope                = var.acr_id

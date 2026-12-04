@@ -13,3 +13,5 @@ variable "resource_group_name" {
 variable "tags" {
   type = map(string)
 }
+
+variable "replica_location" { type = string }

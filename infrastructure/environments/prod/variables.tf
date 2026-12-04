@@ -89,3 +89,16 @@ variable "pod_cidr" {
 variable "log_retention_days" {
   type = number
 }
+
+variable "storage_cmk_key_id" {
+  type = string
+}
+variable "storage_cmk_identity_id" {
+  type = string
+}
+
+variable "disk_encryption_set_id" {
+  type = string
+}
+
+variable "acr_replica_location" { type = string }

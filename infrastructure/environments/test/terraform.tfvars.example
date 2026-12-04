@@ -21,3 +21,10 @@ service_cidr = "172.20.0.0/16"
 dns_service_ip = "172.20.0.10"
 pod_cidr = "172.21.0.0/16"
 log_retention_days = 30
+
+storage_cmk_key_id = "<existing-key-vault-key-id>"
+storage_cmk_identity_id = "<existing-user-assigned-identity-resource-id>"
+
+disk_encryption_set_id = "<existing-disk-encryption-set-resource-id>"
+
+acr_replica_location = "<different-supported-azure-region>"
