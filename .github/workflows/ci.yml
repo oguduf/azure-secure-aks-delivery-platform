@@ -1,0 +1,33 @@
+name: Static checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: '1.9.8'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r requirements-dev.txt
+      - run: terraform fmt -check -recursive infrastructure
+      - run: |
+          for env in dev test prod; do
+            terraform -chdir=infrastructure/environments/$env init -backend=false -input=false
+            terraform -chdir=infrastructure/environments/$env validate
+          done
+      - run: terraform -chdir=infrastructure/modules/networking init -backend=false -input=false
+      - run: terraform -chdir=infrastructure/modules/networking test
+      - run: python -m pytest -q
+      - run: |
+          for env in dev test prod; do
+            kubectl kustomize kubernetes/overlays/$env > /dev/null
+          done
+      - uses: bridgecrewio/checkov-action@v12
+        with: {directory: infrastructure, framework: terraform}
+      - run: docker build -t sample-app:ci application

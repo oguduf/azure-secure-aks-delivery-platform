@@ -1,0 +1,11 @@
+trigger: none
+# Azure Repos PR validation is configured as a branch policy.
+pr: none
+pool:
+  vmImage: ubuntu-latest
+steps:
+  - checkout: self
+  - task: TerraformInstaller@1
+    inputs: {terraformVersion: '1.9.8'}
+  - template: templates/terraform-validate.yml
+  - template: templates/security-scan.yml

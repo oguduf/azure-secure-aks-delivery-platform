@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sample-app
+  namespace: sample-app
+data:
+  PORT: "8080"

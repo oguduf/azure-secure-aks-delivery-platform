@@ -1,0 +1,31 @@
+trigger: none
+pr: none
+# Deployment intentionally requires an approved immutable image and private agent.
+parameters:
+  - {name: environment, type: string, default: dev, values: [dev, test, prod]}
+  - {name: imageDigest, type: string, default: 'REQUIRED'}
+  - {name: registry, type: string, default: 'REQUIRED'}
+  - {name: resourceGroup, type: string, default: 'REQUIRED'}
+  - {name: cluster, type: string, default: 'REQUIRED'}
+  - {name: serviceConnection, type: string, default: 'REQUIRED'}
+  - {name: agentPool, type: string, default: private-agents}
+stages:
+  - stage: Deploy
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: Deploy
+        environment: 'aks-${{ parameters.environment }}'
+        pool: {name: '${{ parameters.agentPool }}'}
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - template: templates/aks-deploy.yml
+                  parameters:
+                    environment: '${{ parameters.environment }}'
+                    imageDigest: '${{ parameters.imageDigest }}'
+                    registry: '${{ parameters.registry }}'
+                    resourceGroup: '${{ parameters.resourceGroup }}'
+                    cluster: '${{ parameters.cluster }}'
+                    serviceConnection: '${{ parameters.serviceConnection }}'

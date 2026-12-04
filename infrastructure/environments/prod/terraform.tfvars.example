@@ -1,0 +1,30 @@
+subscription_id = "<subscription-id>"
+tenant_id = "<tenant-id>"
+environment = "prod"
+project = "sample"
+owner = "platform-team"
+cost_center = "example"
+location = "eastus"
+region_code = "eus"
+vnet_cidr = "10.30.0.0/16"
+node_cidr = "10.30.0.0/20"
+private_cidr = "10.30.16.0/24"
+storage_name = "<globally-unique-storage-name>"
+vault_name = "<globally-unique-vault-name>"
+acr_name = "<globally-unique-acr-name>"
+aks_sku_tier = "Standard"
+node_vm_size = "Standard_D2s_v5"
+node_min_count = 2
+node_max_count = 5
+zones = ["1", "2", "3"]
+service_cidr = "172.20.0.0/16"
+dns_service_ip = "172.20.0.10"
+pod_cidr = "172.21.0.0/16"
+log_retention_days = 30
+
+storage_cmk_key_id = "<existing-key-vault-key-id>"
+storage_cmk_identity_id = "<existing-user-assigned-identity-resource-id>"
+
+disk_encryption_set_id = "<existing-disk-encryption-set-resource-id>"
+
+acr_replica_location = "<different-supported-azure-region>"
