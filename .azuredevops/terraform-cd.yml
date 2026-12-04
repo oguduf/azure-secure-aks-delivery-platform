@@ -1,0 +1,57 @@
+trigger: none
+pr: none
+parameters:
+  - name: environment
+    type: string
+    default: dev
+    values: [dev, test, prod]
+  - name: agentPool
+    type: string
+    default: private-agents
+  - name: serviceConnection
+    type: string
+    default: configure-federated-connection
+  - name: stateResourceGroup
+    type: string
+    default: configure-state-rg
+  - name: stateStorageAccount
+    type: string
+    default: configurestateaccount
+  - name: subscriptionId
+    type: string
+    default: configure-subscription-id
+stages:
+  - stage: Plan
+    jobs:
+      - job: Plan
+        pool: {name: '${{ parameters.agentPool }}'}
+        steps:
+          - checkout: self
+          - template: templates/terraform-plan.yml
+            parameters:
+              environment: '${{ parameters.environment }}'
+              serviceConnection: '${{ parameters.serviceConnection }}'
+              stateResourceGroup: '${{ parameters.stateResourceGroup }}'
+              stateStorageAccount: '${{ parameters.stateStorageAccount }}'
+              subscriptionId: '${{ parameters.subscriptionId }}'
+  - stage: Apply
+    dependsOn: Plan
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: ApplyPlan
+        environment: 'terraform-${{ parameters.environment }}'
+        pool: {name: '${{ parameters.agentPool }}'}
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - download: current
+                  artifact: terraform-plan
+                - template: templates/terraform-apply.yml
+                  parameters:
+                    environment: '${{ parameters.environment }}'
+                    serviceConnection: '${{ parameters.serviceConnection }}'
+                    stateResourceGroup: '${{ parameters.stateResourceGroup }}'
+                    stateStorageAccount: '${{ parameters.stateStorageAccount }}'
+                    subscriptionId: '${{ parameters.subscriptionId }}'

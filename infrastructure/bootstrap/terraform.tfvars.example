@@ -1,0 +1,6 @@
+subscription_id = "<subscription-id>"
+resource_group_name = "<state-resource-group>"
+location = "eastus"
+storage_account_name = "<globally-unique-storage-name>"
+state_principal_id = "<pipeline-principal-object-id>"
+public_network_access_enabled = true

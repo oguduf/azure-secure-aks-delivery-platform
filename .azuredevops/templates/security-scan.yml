@@ -1,0 +1,6 @@
+steps:
+  - bash: |
+      set -euo pipefail
+      python -m pip install 'checkov==3.2.398'
+      checkov -d infrastructure --framework terraform
+    displayName: Checkov

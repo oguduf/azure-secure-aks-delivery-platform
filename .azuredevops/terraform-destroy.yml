@@ -1,0 +1,14 @@
+trigger: none
+pr: none
+# Destruction deliberately disabled: use the documented reviewed manual procedure.
+parameters:
+  - {name: environment, type: string, default: dev, values: [dev, test, prod]}
+stages:
+  - stage: DestroyDisabled
+    jobs:
+      - job: Block
+        pool: {vmImage: ubuntu-latest}
+        steps:
+          - bash: |
+              echo "Destruction is disabled pending environment-specific approvals and a reviewed destroy plan."
+              exit 1

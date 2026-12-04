@@ -1,0 +1,2 @@
+SIMULATED — illustrative only, not generated from a live cluster.
+A rollout investigation checks pod readiness, events, image pulls and previous container logs.

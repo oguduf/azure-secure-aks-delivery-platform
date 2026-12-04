@@ -1,0 +1,6 @@
+steps:
+  - bash: |
+      set -euo pipefail
+      docker build -t "sample-app:$(Build.SourceVersion)" application
+      trivy image --exit-code 1 --severity HIGH,CRITICAL "sample-app:$(Build.SourceVersion)"
+    displayName: Build and scan image

@@ -1,0 +1,28 @@
+parameters:
+  - {name: environment, type: string}
+  - {name: imageDigest, type: string}
+  - {name: registry, type: string}
+  - {name: resourceGroup, type: string}
+  - {name: cluster, type: string}
+  - {name: serviceConnection, type: string}
+steps:
+  - task: AzureCLI@2
+    inputs:
+      azureSubscription: '${{ parameters.serviceConnection }}'
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        set -euo pipefail
+        digest='${{ parameters.imageDigest }}'
+        [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo 'A sha256 digest is required'; exit 1; }
+        az aks get-credentials --resource-group '${{ parameters.resourceGroup }}' --name '${{ parameters.cluster }}' --file "$AGENT_TEMPDIRECTORY/kubeconfig" --overwrite-existing
+        export KUBECONFIG="$AGENT_TEMPDIRECTORY/kubeconfig"
+        kubelogin convert-kubeconfig -l azurecli
+        kubectl kustomize 'kubernetes/overlays/${{ parameters.environment }}' > "$AGENT_TEMPDIRECTORY/rendered.yaml"
+        # Replace image in the rendered stream, not tracked files.
+        sed -i "s|example.invalid/sample-app:replace-with-approved-sha|${{ parameters.registry }}/sample-app@$digest|g" "$AGENT_TEMPDIRECTORY/rendered.yaml"
+        kubectl apply --dry-run=server -f "$AGENT_TEMPDIRECTORY/rendered.yaml"
+        kubectl apply -f "$AGENT_TEMPDIRECTORY/rendered.yaml"
+        kubectl rollout status deployment/sample-app -n sample-app --timeout=5m
+        kubectl get pods -n sample-app
+        kubectl logs deployment/sample-app -n sample-app --tail=100

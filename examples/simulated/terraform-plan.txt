@@ -1,0 +1,2 @@
+SIMULATED — illustrative only, not generated from a live deployment.
+A reviewed plan would list additions, changes and removals for the selected environment.
