@@ -8,9 +8,12 @@ resource "azurerm_kubernetes_cluster" "this" {
   oidc_issuer_enabled       = true
   workload_identity_enabled = true
   sku_tier                  = var.sku_tier
+  azure_policy_enabled      = true
+  automatic_upgrade_channel = "stable"
   tags                      = var.tags
   default_node_pool {
     name                         = "system"
+    max_pods                     = 50
     vm_size                      = var.vm_size
     vnet_subnet_id               = var.subnet_id
     auto_scaling_enabled         = true
@@ -31,6 +34,7 @@ resource "azurerm_kubernetes_cluster" "this" {
     network_plugin      = "azure"
     network_plugin_mode = "overlay"
     network_data_plane  = "cilium"
+    network_policy      = "cilium"
     service_cidr        = var.service_cidr
     dns_service_ip      = var.dns_service_ip
     pod_cidr            = var.pod_cidr
@@ -39,6 +43,7 @@ resource "azurerm_kubernetes_cluster" "this" {
 }
 resource "azurerm_kubernetes_cluster_node_pool" "workload" {
   name                  = "workload"
+  max_pods              = 50
   kubernetes_cluster_id = azurerm_kubernetes_cluster.this.id
   vm_size               = var.vm_size
   vnet_subnet_id        = var.subnet_id

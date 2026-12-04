@@ -19,7 +19,7 @@ flowchart LR
   REG[ACR] --> AKS
 ```
 
-Separate dev, test and prod roots share modules and use distinct Blob state keys. Examples use `10.10.0.0/16`, `10.20.0.0/16`, and `10.30.0.0/16`; node and endpoint subnets are separate. Service and pod CIDRs use separate ranges and must also be checked against all connected networks. The cluster uses Azure CNI Overlay with Cilium, Entra integration, Azure RBAC, managed identities, autoscaling, OIDC and workload identity features. Public access is disabled for workload Storage and Key Vault. ACR currently uses its public endpoint and requires network restrictions or a Premium private endpoint for a stronger production posture.
+Separate dev, test and prod roots share modules and use distinct Blob state keys. Examples use `10.10.0.0/16`, `10.20.0.0/16`, and `10.30.0.0/16`; node and endpoint subnets are separate. Service and pod CIDRs use separate ranges and must also be checked against all connected networks. The cluster uses Azure CNI Overlay with Cilium, Entra integration, Azure RBAC, managed identities, autoscaling, OIDC and workload identity features. Public access is disabled for workload Storage and Key Vault. ACR uses the Premium tier with public access disabled and a private endpoint with a linked private DNS zone. This increases cost and requires connected build and deployment agents.
 
 ## Repository layout
 

@@ -68,6 +68,24 @@ module "acr" {
   resource_group_name = module.resource_group.name
   tags                = local.tags
 }
+module "acr_dns" {
+  source              = "../../modules/private-dns"
+  zone_name           = "privatelink.azurecr.io"
+  resource_group_name = module.resource_group.name
+  vnet_id             = module.networking.id
+  tags                = local.tags
+}
+module "acr_endpoint" {
+  source              = "../../modules/private-endpoint"
+  name                = "pe-acr-${local.prefix}"
+  location            = var.location
+  resource_group_name = module.resource_group.name
+  subnet_id           = module.networking.private_subnet_id
+  target_id           = module.acr.id
+  subresource         = "registry"
+  zone_id             = module.acr_dns.id
+  tags                = local.tags
+}
 module "monitoring" {
   source              = "../../modules/monitoring"
   name                = "law-${local.prefix}"

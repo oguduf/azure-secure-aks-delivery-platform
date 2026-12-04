@@ -8,5 +8,9 @@ resource "azurerm_key_vault" "this" {
   public_network_access_enabled = false
   purge_protection_enabled      = true
   soft_delete_retention_days    = 90
-  tags                          = var.tags
+  network_acls {
+    bypass         = "None"
+    default_action = "Deny"
+  }
+  tags = var.tags
 }
